@@ -3,7 +3,7 @@
 <% submit_label = local_assigns.fetch(:submit_label, "保存") %>
 <% initial_type = transaction.type.presence || "income" %>
 
-<section class="mx-4 mt-4 rounded-kaikei-card bg-white p-5 shadow-kaikei-section">
+<section id="transaction_form" class="mx-4 mt-4 rounded-kaikei-card bg-white p-5 shadow-kaikei-section">
   <%= form_with model: transaction, scope: :kaikei_transaction, url: url, local: true,
         data: { controller: "kaikei--transaction-form" }, class: "space-y-6" do |f| %>
     <% if transaction.errors.any? %>

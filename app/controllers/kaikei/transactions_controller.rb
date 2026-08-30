@@ -26,10 +26,32 @@ class Kaikei::TransactionsController < Kaikei::BaseController
     @transaction = current_user.kaikei_transactions.build(transaction_params)
 
     if @transaction.save
-      redirect_to kaikei_dashboard_path, notice: "取引を登録しました"
+      respond_to do |format|
+        format.turbo_stream do
+          @transaction = current_user.kaikei_transactions.build(
+            date: @transaction.date,
+            type: @transaction.type
+          )
+          load_form_collections
+        end
+        format.html { redirect_to kaikei_dashboard_path, notice: "取引を登録しました" }
+      end
     else
       load_form_collections
-      render :new, status: :unprocessable_entity
+      respond_to do |format|
+        format.turbo_stream do
+          render turbo_stream: turbo_stream.replace(
+            "transaction_form",
+            partial: "kaikei/transactions/form",
+            locals: {
+              transaction: @transaction,
+              url: kaikei_transactions_path,
+              submit_label: "登録する"
+            }
+          ), status: :unprocessable_entity
+        end
+        format.html { render :new, status: :unprocessable_entity }
+      end
     end
   end
 

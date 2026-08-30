@@ -1,0 +1,4 @@
+<div data-controller="kaikei--toast"
+     class="pointer-events-auto flex items-center gap-2 rounded-kaikei-card px-4 py-3 text-sm font-medium text-white shadow-kaikei-section transition-opacity duration-300 <%= type.to_s == "alert" ? "bg-kaikei-expense" : "bg-kaikei-primary" %>">
+  <%= message %>
+</div>

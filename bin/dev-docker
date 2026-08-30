@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+cd "$(dirname "$0")/.."
+
+if [[ ! -f .env ]]; then
+  cp .env.example .env
+  echo "Created .env from .env.example. Add Google OAuth values to enable login."
+fi
+
+docker compose -f docker-compose.yml -f compose.local.yml \
+  --profile dev up -d --build vps_rails_dev
+
+echo "Development environment: http://127.0.0.1:3001"

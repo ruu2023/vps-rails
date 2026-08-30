@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+cd "$(dirname "$0")/.."
+
+if [[ ! -f .env ]]; then
+  cp .env.example .env
+fi
+
+docker compose -f docker-compose.yml -f compose.local.yml \
+  --profile dev run --rm vps_rails_dev bin/rails tailwindcss:build
+
+docker compose -f docker-compose.yml -f compose.local.yml \
+  --profile dev run --rm vps_rails_dev bin/rails test "$@"

@@ -21,7 +21,17 @@ Things you may want to cover:
 
 - Deployment instructions
 
-## 本番運用(ローカルPC Docker + Cloudflare Tunnel)
+## 開発・デプロイ
+
+ローカル開発はOrbStack / Docker、本番はMac mini上のRancher Desktop / DockerとCloudflare Tunnelを利用する。
+
+- ローカル開発起動: `bin/dev-docker`
+- Docker内テスト: `bin/test-docker`
+- Mac miniへ本番デプロイ: `bin/deploy-mac-mini`
+- 詳細: `docs/deployment.md`
+- 現在の稼働状況: `docs/deployment-status-2026-08-30.md`
+
+## 本番運用(Mac mini Docker + Cloudflare Tunnel)
 
 このアプリはVPSではなく、このPC上のDockerコンテナとして本番相当を常時起動し、
 共有インフラの Cloudflare Tunnel(`/Volumes/docker-storage/docker-apps/cloudflare/`)

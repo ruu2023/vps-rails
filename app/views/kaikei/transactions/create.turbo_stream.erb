@@ -1,0 +1,11 @@
+<%= turbo_stream.replace "transaction_form",
+      partial: "kaikei/transactions/form",
+      locals: {
+        transaction: @transaction,
+        url: kaikei_transactions_path,
+        submit_label: "登録する"
+      } %>
+
+<%= turbo_stream.append "kaikei_toasts",
+      partial: "kaikei/shared/toast",
+      locals: { type: "notice", message: "取引を登録しました" } %>

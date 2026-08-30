@@ -1,0 +1,7 @@
+# Local OrbStack/Docker override.
+# The Mac mini uses the externally managed tunnel-net; local development uses
+# an isolated network with the same Compose key instead.
+networks:
+  tunnel-net:
+    name: vps-rails-local-tunnel-net
+    external: false

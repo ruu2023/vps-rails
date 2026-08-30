@@ -21,7 +21,9 @@ ENV RAILS_ENV="development" \
     LD_PRELOAD="/usr/local/lib/libjemalloc.so"
 
 COPY Gemfile Gemfile.lock ./
-RUN bundle install
+RUN bundle install && gem install foreman --no-document
+
+ENV PORT="80"
 
 EXPOSE 80
 
@@ -29,4 +31,4 @@ EXPOSE 80
 # requiring an image rebuild for every gem tweak. tmp/pids/server.pid is
 # removed because it's bind-mounted from the host and would otherwise be
 # left over from the previous container run, blocking startup.
-CMD ["sh", "-c", "bundle check || bundle install && rm -f tmp/pids/server.pid && ./bin/rails db:prepare && ./bin/rails server -b 0.0.0.0 -p 80"]
+CMD ["sh", "-c", "bundle check || bundle install && rm -f tmp/pids/server.pid && ./bin/rails db:prepare && exec ./bin/dev"]

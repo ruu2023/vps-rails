@@ -1,0 +1,83 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+cd "$(dirname "$0")/.."
+
+deploy_host="${DEPLOY_HOST:-server@100.100.54.87}"
+deploy_path="${DEPLOY_PATH:-/Volumes/docker-storage/docker-apps/app/vps-rails}"
+deploy_branch="${DEPLOY_BRANCH:-main}"
+public_health_url="${PUBLIC_HEALTH_URL:-https://ruu2023.com/up}"
+
+if [[ "$(git branch --show-current)" != "$deploy_branch" ]]; then
+  echo "Deploy must run from branch: $deploy_branch" >&2
+  exit 1
+fi
+
+if [[ -n "$(git status --porcelain)" ]]; then
+  echo "Deploy requires a clean local worktree." >&2
+  exit 1
+fi
+
+git fetch origin "$deploy_branch"
+if [[ "$(git rev-parse HEAD)" != "$(git rev-parse "origin/$deploy_branch")" ]]; then
+  echo "Local HEAD must exactly match origin/$deploy_branch before deploy." >&2
+  exit 1
+fi
+
+echo "Deploying $(git rev-parse --short HEAD) to $deploy_host:$deploy_path"
+
+ssh "$deploy_host" bash -s -- "$deploy_path" "$deploy_branch" "$public_health_url" <<'REMOTE_SCRIPT'
+set -euo pipefail
+
+deploy_path="$1"
+deploy_branch="$2"
+public_health_url="$3"
+docker_bin="/Applications/Rancher Desktop.app/Contents/Resources/resources/darwin/bin/docker"
+backup_root="/Volumes/docker-storage/docker-apps/backups/vps-rails"
+timestamp="$(date +%Y%m%d-%H%M%S)"
+
+cd "$deploy_path"
+
+dirty="$(git status --porcelain | grep -vE '^ M \.DS_Store$' || true)"
+if [[ -n "$dirty" ]]; then
+  echo "Remote worktree contains changes other than .DS_Store; aborting." >&2
+  printf '%s\n' "$dirty" >&2
+  exit 1
+fi
+
+# Finder may update this tracked legacy file. It is not application state.
+git restore -- .DS_Store 2>/dev/null || true
+git fetch origin "$deploy_branch"
+git merge --ff-only "origin/$deploy_branch"
+
+mkdir -p "$backup_root"
+"$docker_bin" exec vps_rails sh -lc \
+  'tar -C /rails -czf /tmp/vps-rails-storage.tgz storage'
+"$docker_bin" cp \
+  vps_rails:/tmp/vps-rails-storage.tgz \
+  "$backup_root/storage-$timestamp.tgz"
+"$docker_bin" exec vps_rails rm -f /tmp/vps-rails-storage.tgz
+
+"$docker_bin" compose build vps_rails
+"$docker_bin" compose up -d --no-deps vps_rails
+
+healthy=false
+for _ in {1..30}; do
+  if curl --fail --silent --show-error http://127.0.0.1:3000/up >/dev/null; then
+    healthy=true
+    break
+  fi
+  sleep 2
+done
+
+if [[ "$healthy" != true ]]; then
+  echo "Local production health check failed." >&2
+  "$docker_bin" compose logs --tail=100 vps_rails >&2
+  exit 1
+fi
+
+curl --fail --silent --show-error "$public_health_url" >/dev/null
+
+echo "Deploy completed: $(git rev-parse --short HEAD)"
+echo "Backup: $backup_root/storage-$timestamp.tgz"
+REMOTE_SCRIPT
