@@ -32,7 +32,9 @@ set -euo pipefail
 deploy_path="$1"
 deploy_branch="$2"
 public_health_url="$3"
-docker_bin="/Applications/Rancher Desktop.app/Contents/Resources/resources/darwin/bin/docker"
+docker_cli_dir="/Applications/Rancher Desktop.app/Contents/Resources/resources/darwin/bin"
+docker_bin="$docker_cli_dir/docker"
+export PATH="$docker_cli_dir:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
 backup_root="/Volumes/docker-storage/docker-apps/backups/vps-rails"
 timestamp="$(date +%Y%m%d-%H%M%S)"
 
